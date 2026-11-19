@@ -119,3 +119,30 @@ python -m py_compile cgg/*.py
 ## License
 
 MIT License，详见 [LICENSE](LICENSE)。
+
+
+---
+
+## 三个子游戏
+
+### 五子棋（gobang）
+
+- 15×15 棋盘，Minimax + Alpha-Beta 剪枝 AI
+- 双人本地/联机模式，胜负判断、悔棋/重开
+- 打开 `gobang/index.html`
+
+### Soul Shooter
+
+- Godot 4 导出的 HTML5 射击游戏
+- 用本地静态服务器打开 `soulshooter/index.html`
+
+### 中国象棋（cgg）
+
+- FastAPI + WebSocket 服务端，浏览器棋盘 UI
+- 启动：`cd cgg && pip install -r requirements.txt && python main.py`
+
+## 测试与截图
+
+- 每个子项目均有独立 README；
+- JS 语法检查通过；
+- 页面截图在 `docs/screenshots/`。
