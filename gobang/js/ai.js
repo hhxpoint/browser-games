@@ -55,11 +55,11 @@ class AIPlayer {
                     return this.evaluationWeights.win;
                 }
                 
-                const eval = this.minimax(board, depth - 1, alpha, beta, false);
+                const score = this.minimax(board, depth - 1, alpha, beta, false);
                 board[move.row][move.col] = GAME_CONFIG.EMPTY;
                 
-                maxEval = Math.max(maxEval, eval);
-                alpha = Math.max(alpha, eval);
+                maxEval = Math.max(maxEval, score);
+                alpha = Math.max(alpha, score);
                 
                 if (beta <= alpha) {
                     break; // Alpha-Beta剪枝
@@ -78,11 +78,11 @@ class AIPlayer {
                     return -this.evaluationWeights.win;
                 }
                 
-                const eval = this.minimax(board, depth - 1, alpha, beta, true);
+                const score = this.minimax(board, depth - 1, alpha, beta, true);
                 board[move.row][move.col] = GAME_CONFIG.EMPTY;
                 
-                minEval = Math.min(minEval, eval);
-                beta = Math.min(beta, eval);
+                minEval = Math.min(minEval, score);
+                beta = Math.min(beta, score);
                 
                 if (beta <= alpha) {
                     break; // Alpha-Beta剪枝
