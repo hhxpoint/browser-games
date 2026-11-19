@@ -1,0 +1,153 @@
+/* 响应式设计 */
+@media (max-width: 1200px) {
+    .container {
+        max-width: 100%;
+        padding: 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    header h1 {
+        font-size: 2em;
+    }
+    
+    .game-mode {
+        flex-direction: column;
+        max-width: 300px;
+        margin: 0 auto 20px;
+    }
+    
+    .mode-btn {
+        max-width: 100%;
+    }
+    
+    .game-info {
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+    
+    .player-info {
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+    }
+    
+    .player {
+        justify-content: center;
+        width: 100%;
+    }
+    
+    .game-controls {
+        justify-content: center;
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    
+    /* 调整棋盘大小 */
+    #board, #online-board {
+        width: 100%;
+        max-width: 400px;
+        height: auto;
+        background-size: 26.67px 26.67px;
+        background-position: 13.33px 13.33px;
+    }
+    
+    /* 双人联机模式调整 */
+    .online-controls {
+        gap: 15px;
+    }
+    
+    .join-room {
+        flex-direction: column;
+    }
+    
+    /* 教学模式调整 */
+    .tutorial-options {
+        justify-content: center;
+    }
+    
+    .tutorial-btn {
+        flex: 1;
+        min-width: 100px;
+    }
+}
+
+@media (max-width: 480px) {
+    header h1 {
+        font-size: 1.5em;
+    }
+    
+    .game-container {
+        padding: 10px;
+    }
+    
+    .game-info {
+        padding: 10px;
+    }
+    
+    .player {
+        padding: 8px 12px;
+    }
+    
+    .control-btn, .tutorial-btn {
+        padding: 8px 12px;
+        font-size: 0.9em;
+    }
+    
+    /* 进一步调整棋盘大小 */
+    #board, #online-board {
+        max-width: 300px;
+        background-size: 20px 20px;
+        background-position: 10px 10px;
+    }
+    
+    .tutorial-content {
+        padding: 15px;
+    }
+    
+    .content-panel h4 {
+        font-size: 1.1em;
+    }
+    
+    .content-panel ul {
+        line-height: 1.8;
+    }
+}
+
+/* 横屏模式调整 */
+@media (orientation: landscape) and (max-height: 500px) {
+    header {
+        margin-bottom: 15px;
+    }
+    
+    header h1 {
+        font-size: 1.5em;
+    }
+    
+    .game-mode {
+        margin-bottom: 15px;
+    }
+    
+    .mode-btn {
+        padding: 10px 20px;
+        font-size: 0.9em;
+    }
+    
+    .game-container {
+        padding: 15px;
+    }
+    
+    .game-info {
+        margin-bottom: 15px;
+        padding: 10px;
+    }
+    
+    /* 调整棋盘大小以适应横屏 */
+    #board, #online-board {
+        max-width: 400px;
+        max-height: 400px;
+        background-size: 26.67px 26.67px;
+        background-position: 13.33px 13.33px;
+    }
+}

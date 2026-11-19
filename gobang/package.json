@@ -1,0 +1,20 @@
+{
+  "name": "gobang-game",
+  "version": "1.0.0",
+  "description": "一个功能完整的五子棋网页游戏，支持AI对战、双人联机和教学练习",
+  "main": "index.html",
+  "scripts": {
+    "dev": "python3 -m http.server 8000",
+    "build": "echo '构建完成'",
+    "deploy": "echo '部署到Cloudflare Pages'"
+  },
+  "keywords": [
+    "gobang",
+    "五子棋",
+    "ai",
+    "websocket",
+    "cloudflare"
+  ],
+  "author": "",
+  "license": "MIT"
+}

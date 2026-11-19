@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋游戏</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>五子棋游戏</h1>
+        </header>
+        
+        <nav class="game-mode">
+            <button id="ai-mode" class="mode-btn active">AI对战</button>
+            <button id="online-mode" class="mode-btn">双人联机</button>
+            <button id="tutorial-mode" class="mode-btn">教学练习</button>
+        </nav>
+        
+        <div class="game-container">
+            <!-- AI对战模式 -->
+            <div id="ai-game" class="game-panel active">
+                <div class="game-info">
+                    <div class="player-info">
+                        <div class="player player-black">
+                            <span class="player-name">黑方 (你)</span>
+                            <span class="stone-count">0</span>
+                        </div>
+                        <div class="player player-white">
+                            <span class="player-name">白方 (AI)</span>
+                            <span class="stone-count">0</span>
+                        </div>
+                    </div>
+                    <div class="game-controls">
+                        <select id="difficulty">
+                            <option value="easy">简单</option>
+                            <option value="medium" selected>中等</option>
+                            <option value="hard">困难</option>
+                        </select>
+                        <button id="restart-btn" class="control-btn">重新开始</button>
+                        <button id="undo-btn" class="control-btn">悔棋</button>
+                    </div>
+                </div>
+                <div class="board-container">
+                    <canvas id="board" width="600" height="600"></canvas>
+                    <div id="game-status" class="game-status"></div>
+                </div>
+            </div>
+            
+            <!-- 双人联机模式 -->
+            <div id="online-game" class="game-panel">
+                <div class="online-controls">
+                    <div class="room-section">
+                        <h3>房间管理</h3>
+                        <button id="create-room" class="control-btn">创建房间</button>
+                        <div class="join-room">
+                            <input type="text" id="room-id" placeholder="房间ID">
+                            <button id="join-room" class="control-btn">加入房间</button>
+                        </div>
+                    </div>
+                    <div class="game-info">
+                        <div class="player-info">
+                            <div class="player player-black">
+                                <span class="player-name">黑方</span>
+                                <span class="player-status">离线</span>
+                            </div>
+                            <div class="player player-white">
+                                <span class="player-name">白方</span>
+                                <span class="player-status">离线</span>
+                            </div>
+                        </div>
+                        <div class="game-controls">
+                            <button id="online-restart" class="control-btn">重新开始</button>
+                            <button id="leave-room" class="control-btn">离开房间</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="board-container">
+                    <canvas id="online-board" width="600" height="600"></canvas>
+                    <div id="online-status" class="game-status"></div>
+                </div>
+            </div>
+            
+            <!-- 教学练习模式 -->
+            <div id="tutorial-game" class="game-panel">
+                <div class="tutorial-controls">
+                    <h3>教学模式</h3>
+                    <div class="tutorial-options">
+                        <button id="rules-btn" class="tutorial-btn active">基本规则</button>
+                        <button id="classic-btn" class="tutorial-btn">经典棋局</button>
+                        <button id="practice-btn" class="tutorial-btn">战术练习</button>
+                    </div>
+                </div>
+                <div class="tutorial-content">
+                    <div id="rules-content" class="content-panel active">
+                        <h4>五子棋基本规则</h4>
+                        <ul>
+                            <li>1. 黑白双方轮流落子，黑方先行</li>
+                            <li>2. 棋子落在棋盘交叉点上</li>
+                            <li>3. 率先在横、竖、斜方向形成连续五子者获胜</li>
+                            <li>4. 棋盘为15×15或19×19，本游戏使用15×15棋盘</li>
+                            <li>5. 禁止长连（超过五子）</li>
+                        </ul>
+                    </div>
+                    <div id="classic-content" class="content-panel">
+                        <h4>经典棋局</h4>
+                        <p>经典棋局演示功能开发中...</p>
+                    </div>
+                    <div id="practice-content" class="content-panel">
+                        <h4>战术练习</h4>
+                        <p>战术练习功能开发中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/game.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/network.js"></script>
+    <script src="js/tutorial.js"></script>
+    <script src="js/ui.js"></script>
+</body>
+</html>

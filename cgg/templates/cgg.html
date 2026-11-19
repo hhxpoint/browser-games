@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>棋弈 · 禅意对弈</title>
+  <style>
+    /* ========== 全局基础 & 设计变量 ========== */
+    :root {
+      --deep-blue: #1a2232;
+      --dark-wood: #3c2e26;
+      --warm-wood: #b08968;
+      --gold-dim: #b49450;
+      --gold: #d4af37;
+      --gold-light: #f0d78c;
+      --text-primary: #f0eee6;
+      --text-secondary: #b9b3a8;
+      --text-muted: #7a766e;
+      --surface-glass: rgba(30, 35, 48, 0.65);
+      --surface-card: rgba(22, 26, 35, 0.8);
+      --border-gold: rgba(212, 175, 55, 0.3);
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 175, 55, 0.15);
+      --shadow-button: 0 4px 10px rgba(0, 0, 0, 0.4);
+      --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-smooth: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-serif: 'Playfair Display', 'Noto Serif SC', 'Times New Roman', serif;
+      --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: #0d1117;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(180, 148, 80, 0.08) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 80%, rgba(44, 38, 26, 0.4) 0%, transparent 60%),
+        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="1" stitchTiles="stitch"/></filter><rect width="100" height="100" filter="url(%23noise)" opacity="0.04"/></svg>');
+      background-blend-mode: overlay;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* 自定义滚动条 - 金色细窄 */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--gold-dim);
+      border-radius: 10px;
+      transition: background 0.3s;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gold);
+    }
+
+    /* ========== 三栏布局容器 ========== */
+    .app-container {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      max-width: 1350px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    /* 左侧面板 */
+    .left-panel {
+      width: 200px;
+      flex-shrink: 0;
+      background: var(--surface-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: var(--radius-lg);
+      padding: 20px 16px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-gold);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .left-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><filter id="noise2"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/></filter><rect width="80" height="80" filter="url(%23noise2)" opacity="0.06"/></svg>');
+      pointer-events: none;
+    }
+
+    .left-panel .brand {
+      font-family: var(--font-serif);
+      font-size: 2rem;
+      font-weight: 600;
+      color: transparent;
+      background: linear-gradient(135deg, #f0d78c 0%, #b49450 70%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      letter-spacing: 2px;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .left-panel .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      margin-bottom: 8px;
+      background: transparent;
+      border: none;
+      width: 100%;
+      text-align: left;
+    }
+
+    .left-panel .nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      transform: translateX(3px);
+    }
+
+    /* 中间核心区域 */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* 顶部导航卡片 */
+    .top-nav {
+      background: var(--surface-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: var(--radius-lg);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-gold);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .game-tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px;
+      border-radius: 40px;
+      backdrop-filter: blur(10px);
+    }
+
+    .game-tab {
+      padding: 8px 22px;
+      border-radius: 40px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      letter-spacing: 0.5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-tab::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, #d4af37, #b08968);
+      opacity: 0;
+      transition: opacity 0.3s;
+      border-radius: 40px;
+      z-index: 0;
+    }
+
+    .game-tab.active::before {
+      opacity: 1;
+    }
+
+    .game-tab span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .game-tab.active span {
+      color: #2c2416;
+      font-weight: 600;
+    }
+
+    .game-tab:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      transform: translateY(-1px);
+    }
+
+    /* 状态指示区域 */
+    .status-area {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .turn-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .stone-indicator {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #444, #111);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      animation: breathe 2s infinite ease-in-out;
+    }
+
+    .stone-indicator.white {
+      background: radial-gradient(circle at 35% 35%, #f9f9f9, #bbb);
+    }
+
+    @keyframes breathe {
+
+      0%,
+      100% {
+        box-shadow: 0 0 6px rgba(212, 175, 55, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 0 14px rgba(212, 175, 55, 0.8);
+      }
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .timer-box .icon {
+      font-size: 1.2rem;
+    }
+
+    /* 棋盘容器 */
+    .board-wrapper {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+      background: var(--surface-card);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-gold);
+      flex: 1;
+      min-height: 0;
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      aspect-ratio: 1 / 1;
+    }
+
+    canvas#boardCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 12px;
+      background: #d9b382;
+      background-image:
+        radial-gradient(circle at 20% 30%, #e5ca9e, #c89a5e),
+        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><filter id="wood"><feTurbulence type="fractalNoise" baseFrequency="0.04 0.15" numOctaves="3" result="noise"/><feColorMatrix type="matrix" values="0.2 0.8 0 0 0.4  0.1 0.8 0 0 0.3  0.05 0.7 0 0 0.2  0 0 0 0.15 0" in="noise" result="woodColor"/></filter><rect width="200" height="200" filter="url(%23wood)" opacity="0.4"/></svg>');
+      background-blend-mode: overlay;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.4), 0 10px 25px rgba(0, 0, 0, 0.6);
+      border: 1px solid #b49450;
+      transition: box-shadow 0.3s;
+    }
+
+    /* 右侧聊天室固定宽度 */
+    .chat-panel {
+      width: 320px;
+      flex-shrink: 0;
+      background: rgba(20, 24, 35, 0.7);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border-radius: var(--radius-lg);
+      padding: 20px 16px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-gold);
+      display: flex;
+      flex-direction: column;
+      height: 700px;
+      max-height: 80vh;
+    }
+
+    .chat-header {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+      padding-bottom: 10px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-message {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      word-break: break-word;
+      animation: msgIn 0.3s ease-out;
+      max-width: 85%;
+    }
+
+    .chat-message.self {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #b49450, #d4af37);
+      color: #1a1f2b;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .chat-message.opponent {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      backdrop-filter: blur(10px);
+    }
+
+    @keyframes msgIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chat-input-area {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 20px;
+      padding: 10px 16px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      transition: var(--transition-fast);
+    }
+
+    .chat-input:focus {
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .send-btn {
+      background: linear-gradient(135deg, #b49450, #d4af37);
+      border: none;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      color: #1a1f2b;
+      font-size: 1rem;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .send-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 14px rgba(212, 175, 55, 0.5);
+    }
+
+    .send-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ========== 按钮和通用交互 ========== */
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      padding: 8px 0;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      color: var(--text-primary);
+      padding: 8px 18px;
+      border-radius: 28px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+      border-color: var(--gold-dim);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn.accent {
+      background: linear-gradient(135deg, #b49450, #d4af37);
+      border: none;
+      color: #1a1f2b;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
+    }
+
+    .btn.accent:hover {
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.7);
+    }
+
+    /* 模态弹窗 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-box {
+      background: var(--surface-card);
+      backdrop-filter: blur(30px);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      padding: 30px;
+      min-width: 300px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 1100px) {
+      .left-panel {
+        display: none;
+      }
+
+      .chat-panel {
+        width: 260px;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .app-container {
+        flex-direction: column;
+      }
+
+      .chat-panel {
+        width: 100%;
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- 左侧面板 -->
+    <aside class="left-panel">
+      <div class="brand">棋弈</div>
+      <button class="nav-item" data-view="game">
+        <span>🎯</span> 对局
+      </button>
+      <button class="nav-item" data-view="records">
+        <span>📜</span> 棋谱
+      </button>
+      <button class="nav-item" data-view="settings">
+        <span>⚙️</span> 设置
+      </button>
+    </aside>
+
+    <!-- 中间主区域 -->
+    <main class="main-area">
+      <!-- 顶部导航 -->
+      <nav class="top-nav">
+        <div
+          style="font-family:var(--font-serif);font-size:1.6rem;font-weight:600;color:transparent;background:linear-gradient(135deg,#f0d78c,#b49450);-webkit-background-clip:text;background-clip:text;text-shadow:0 2px 8px rgba(0,0,0,0.6);letter-spacing:1px;">
+          棋弈
+        </div>
+        <div class="game-tabs" id="gameTabs">
+          <button class="game-tab active" data-game="weiqi"><span>围棋</span></button>
+          <button class="game-tab" data-game="gomoku"><span>五子棋</span></button>
+          <button class="game-tab" data-game="chess"><span>象棋</span></button>
+        </div>
+        <div class="status-area">
+          <div class="turn-indicator" id="turnIndicator">
+            <span class="stone-indicator" id="stoneColor"></span>
+            <span id="turnText">黑方走棋</span>
+          </div>
+          <div class="timer-box" id="timerDisplay">
+            <span class="icon">⏳</span>
+            <span id="blackTimer" style="color:#d4af37;">00:00</span>
+            <span style="color:var(--text-muted);">|</span>
+            <span id="whiteTimer" style="color:#e0e0e0;">00:00</span>
+          </div>
+        </div>
+      </nav>
+
+      <!-- 棋盘包裹 -->
+      <div class="board-wrapper">
+        <div class="board-inner">
+          <canvas id="boardCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 操作按钮栏 -->
+      <div class="action-buttons" id="actionBar">
+        <button class="btn" id="btnUndo">↩ 悔棋</button>
+        <button class="btn" id="btnPass">⏭ 虚手</button>
+        <button class="btn" id="btnResign">🏳 认输</button>
+        <button class="btn" id="btnDraw">🤝 和棋</button>
+        <button class="btn accent" id="btnNewGame">🔄 新局</button>
+      </div>
+    </main>
+
+    <!-- 右侧聊天室 -->
+    <section class="chat-panel" id="chatPanel">
+      <div class="chat-header">
+        <span>💬</span> 对局聊天室
+        <span id="chatNotification"
+          style="font-size:0.7rem; color:var(--gold); margin-left:auto; display:none;">●</span>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-area">
+        <input type="text" class="chat-input" id="chatInput" placeholder="输入聊天内容..." maxlength="100">
+        <button class="send-btn" id="btnSendChat">➤</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 模态框容器 -->
+  <div id="modalContainer" style="display:none;"></div>
+
+  <script>
+    (function () {
+      /* ========== 全局变量 ========== */
+      const GAME_TYPES = {
+        weiqi: { name: '围棋', size: 19 },
+        gomoku: { name: '五子棋', size: 15 },
+        chess: { name: '象棋', cols: 9, rows: 10 }
+      };
+
+      let currentGame = 'weiqi';
+      let boardSize = 19;
+      let board = [];
+      let chessBoard = [];
+      let currentPlayer = 1;
+      let gameOver = false;
+      let winner = 0;
+      let selectedChessPos = null;
+      let moveHistory = [];
+      let capturedByBlack = 0;
+      let capturedByWhite = 0;
+
+      let ws = null;
+      let connectionMode = 'local';
+      let roomId = null;
+      let playerColor = null;
+      let opponentConnected = false;
+
+      let timerInterval = null;
+      let blackSeconds = 0;
+      let whiteSeconds = 0;
+      let lastTimerTick = 0;
+      let timerActive = false;
+
+      // DOM 元素
+      const canvas = document.getElementById('boardCanvas');
+      const ctx = canvas.getContext('2d');
+      const gameTabsContainer = document.getElementById('gameTabs');
+      const turnText = document.getElementById('turnText');
+      const stoneColorEl = document.getElementById('stoneColor');
+      const blackTimerEl = document.getElementById('blackTimer');
+      const whiteTimerEl = document.getElementById('whiteTimer');
+      const chatMessages = document.getElementById('chatMessages');
+      const chatInput = document.getElementById('chatInput');
+      const chatNotification = document.getElementById('chatNotification');
+      const modalContainer = document.getElementById('modalContainer');
+      const btnSendChat = document.getElementById('btnSendChat');
+
+      const btnUndo = document.getElementById('btnUndo');
+      const btnPass = document.getElementById('btnPass');
+      const btnResign = document.getElementById('btnResign');
+      const btnDraw = document.getElementById('btnDraw');
+      const btnNewGame = document.getElementById('btnNewGame');
+
+      let canvasDisplaySize = 0;
+
+      // ========== 初始化 ==========
+      function initGame(gameType) {
+        currentGame = gameType;
+        stopTimer();
+        resetTimers();
+        gameOver = false;
+        winner = 0;
+        moveHistory = [];
+        capturedByBlack = 0;
+        capturedByWhite = 0;
+        selectedChessPos = null;
+        animationEffects = [];
+        hintPoints = [];
+
+        if (gameType === 'chess') {
+          boardSize = 9;
+          initChessBoard();
+        } else {
+          const size = GAME_TYPES[gameType].size;
+          boardSize = size;
+          board = Array(size).fill().map(() => Array(size).fill(0));
+          chessBoard = [];
+        }
+        currentPlayer = 1;
+        updateTurnDisplay();
+        updateTimerDisplay();
+        updateCapturedDisplay();
+        resizeCanvas();
+        drawBoard();
+      }
+
+      function initChessBoard() {
+        chessBoard = [
+          ['r', 'n', 'b', 'a', 'k', 'a', 'b', 'n', 'r'],
+          [null, null, null, null, null, null, null, null, null],
+          [null, 'c', null, null, null, null, null, 'c', null],
+          ['p', null, 'p', null, 'p', null, 'p', null, 'p'],
+          [null, null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null, null],
+          ['P', null, 'P', null, 'P', null, 'P', null, 'P'],
+          [null, 'C', null, null, null, null, null, 'C', null],
+          [null, null, null, null, null, null, null, null, null],
+          ['R', 'N', 'B', 'A', 'K', 'A', 'B', 'N', 'R']
+        ];
+      }
+
+      // ========== 计时器逻辑 ==========
+      function startTimer() {
+        if (timerActive) return;
+        timerActive = true;
+        lastTimerTick = Date.now();
+        timerInterval = setInterval(() => {
+          const now = Date.now();
+          const delta = (now - lastTimerTick) / 1000;
+          lastTimerTick = now;
+          if (!gameOver) {
+            if (currentPlayer === 1) blackSeconds += delta;
+            else whiteSeconds += delta;
+            updateTimerDisplay();
+          }
+        }, 200);
+      }
+
+      function stopTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = null;
+        timerActive = false;
+      }
+
+      function resetTimers() {
+        blackSeconds = 0;
+        whiteSeconds = 0;
+        updateTimerDisplay();
+      }
+
+      function updateTimerDisplay() {
+        const fmt = (sec) => {
+          const m = Math.floor(sec / 60);
+          const s = Math.floor(sec % 60);
+          return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        };
+        blackTimerEl.textContent = fmt(blackSeconds);
+        whiteTimerEl.textContent = fmt(whiteSeconds);
+        blackTimerEl.style.color = (blackSeconds > 0 && blackSeconds < 60) ? '#f08080' : '#d4af37';
+        whiteTimerEl.style.color = (whiteSeconds > 0 && whiteSeconds < 60) ? '#f08080' : '#e0e0e0';
+      }
+
+      // ========== UI 更新 ==========
+      function updateTurnDisplay() {
+        if (gameOver) {
+          turnText.textContent = winner ? (winner === 1 ? '黑方胜' : '白方胜') : '平局';
+          stoneColorEl.className = 'stone-indicator';
+          return;
+        }
+        stoneColorEl.className = currentPlayer === 1 ? 'stone-indicator' : 'stone-indicator white';
+        turnText.textContent = currentPlayer === 1 ? '黑方走棋' : '白方走棋';
+        updateHintPoints();
+      }
+
+      function updateCapturedDisplay() {
+        const info = document.getElementById('capturedInfo');
+        if (info) {
+          info.innerHTML = `⚫ 提子: ${capturedByBlack} &nbsp;&nbsp; ⚪ 提子: ${capturedByWhite}`;
+        }
+      }
+
+      function showMessage(text, isError = false) {
+        const oldToast = document.querySelector('.toast-message');
+        if (oldToast) oldToast.remove();
+        const toast = document.createElement('div');
+        toast.className = 'toast-message';
+        toast.textContent = text;
+        toast.style.cssText = `
+          position: fixed; top: 30px; left: 50%; transform: translateX(-50%);
+          background: ${isError ? 'rgba(200, 80, 80, 0.9)' : 'rgba(30, 35, 48, 0.9)'};
+          backdrop-filter: blur(15px); color: white; padding: 12px 28px;
+          border-radius: 28px; font-size: 0.95rem; z-index: 300;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+          border: 1px solid ${isError ? '#f08080' : 'rgba(212,175,55,0.5)'};
+          animation: toastIn 0.3s ease; pointer-events: none;
+        `;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.3s';
+          setTimeout(() => toast.remove(), 300);
+        }, 2200);
+      }
+
+      function showModal(title, body) {
+        modalContainer.innerHTML = `
+          <div class="modal-overlay">
+            <div class="modal-box">
+              <h3 style="color:var(--gold-light);margin-bottom:15px;">${title}</h3>
+              <p style="color:var(--text-secondary);margin-bottom:20px;">${body}</p>
+              <button class="btn accent" id="modalClose">确定</button>
+            </div>
+          </div>`;
+        modalContainer.style.display = 'block';
+        document.getElementById('modalClose').addEventListener('click', () => {
+          modalContainer.style.display = 'none';
+        });
+      }
+
+      function showResult() {
+        const msg = winner ? `${winner === 1 ? '黑方' : '白方'}获胜！` : '对局结束';
+        showModal('对局结束', msg);
+        playGameOverSound();
+      }
+
+      // ========== 音频相关 ==========
+      let audioCtx = null;
+      function initAudio() {
+        if (audioCtx) return;
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) { }
+      }
+      document.body.addEventListener('click', initAudio, { once: true });
+      document.body.addEventListener('touchstart', initAudio, { once: true });
+
+      function playTone(freq, duration, type = 'sine', vol = 0.08) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function playClickSound() {
+        playTone(800, 0.08, 'sine', 0.06);
+        setTimeout(() => playTone(1000, 0.05, 'sine', 0.04), 30);
+      }
+      function playCaptureSound() {
+        playTone(300, 0.15, 'triangle', 0.1);
+        setTimeout(() => playTone(200, 0.2, 'triangle', 0.1), 100);
+      }
+      function playGameOverSound() {
+        playTone(600, 0.1, 'sine', 0.1);
+        setTimeout(() => playTone(800, 0.1, 'sine', 0.1), 150);
+        setTimeout(() => playTone(1000, 0.2, 'sine', 0.1), 300);
+      }
+
+      // ========== Canvas 调整 ==========
+      function resizeCanvas() {
+        const wrapper = document.querySelector('.board-inner');
+        if (!wrapper) return;
+        const size = Math.min(wrapper.clientWidth, wrapper.clientHeight);
+        canvas.style.width = size + 'px';
+        canvas.style.height = size + 'px';
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.scale(dpr, dpr);
+        canvasDisplaySize = size;
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        drawBoard();
+      });
+
+      // ========== 绘制函数 ==========
+      function drawBoard() {
+        if (!canvasDisplaySize) return;
+        ctx.clearRect(0, 0, canvasDisplaySize, canvasDisplaySize);
+        if (currentGame === 'chess') {
+          drawChessBoard(canvasDisplaySize);
+          drawChessPieces(canvasDisplaySize);
+        } else {
+          drawGoBoard(canvasDisplaySize);
+          drawStones(canvasDisplaySize);
+        }
+        if (moveHistory.length > 0) {
+          const last = moveHistory[moveHistory.length - 1];
+          if (last.game === currentGame) {
+            drawLastMoveHighlight(canvasDisplaySize, last);
+          }
+        }
+        if (currentGame === 'chess' && selectedChessPos) {
+          drawSelectedChess(canvasDisplaySize, selectedChessPos);
+        }
+        drawHintPoints(canvasDisplaySize);
+        drawAllEffects();
+      }
+
+      function drawGoBoard(size) {
+        const padding = size * 0.08;
+        const step = (size - 2 * padding) / (boardSize - 1);
+        ctx.strokeStyle = '#3a2e1e';
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < boardSize; i++) {
+          const y = padding + i * step;
+          ctx.beginPath(); ctx.moveTo(padding, y); ctx.lineTo(size - padding, y); ctx.stroke();
+          const x = padding + i * step;
+          ctx.beginPath(); ctx.moveTo(x, padding); ctx.lineTo(x, size - padding); ctx.stroke();
+        }
+        if (boardSize === 19 || boardSize === 15) {
+          const stars = boardSize === 19 ? [
+            [3, 3], [3, 9], [3, 15], [9, 3], [9, 9], [9, 15], [15, 3], [15, 9], [15, 15]
+          ] : [
+            [3, 3], [3, 7], [3, 11], [7, 3], [7, 7], [7, 11], [11, 3], [11, 7], [11, 11]
+          ];
+          ctx.fillStyle = '#3a2e1e';
+          stars.forEach(([r, c]) => {
+            ctx.beginPath();
+            ctx.arc(padding + c * step, padding + r * step, step * 0.12, 0, 2 * Math.PI);
+            ctx.fill();
+          });
+        }
+        ctx.font = `${step * 0.35}px "KaiTi", "楷体", sans-serif`;
+        ctx.fillStyle = '#5c4a2e';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < boardSize; i++) {
+          ctx.fillText(String.fromCharCode(65 + i), padding + i * step, padding * 0.55);
+          ctx.fillText((boardSize - i).toString(), padding * 0.55, padding + i * step);
+        }
+      }
+
+      function drawStones(size) {
+        const padding = size * 0.08;
+        const step = (size - 2 * padding) / (boardSize - 1);
+        for (let r = 0; r < boardSize; r++) {
+          for (let c = 0; c < boardSize; c++) {
+            if (board[r][c] === 0) continue;
+            const x = padding + c * step;
+            const y = padding + r * step;
+            const radius = step * 0.43;
+            const gradient = ctx.createRadialGradient(x - 2, y - 2, radius * 0.2, x, y, radius);
+            if (board[r][c] === 1) {
+              gradient.addColorStop(0, '#4a3a2a');
+              gradient.addColorStop(0.3, '#2a1e12');
+              gradient.addColorStop(0.8, '#110c06');
+              gradient.addColorStop(1, '#050302');
+            } else {
+              gradient.addColorStop(0, '#fdfbf7');
+              gradient.addColorStop(0.3, '#f0e8d8');
+              gradient.addColorStop(0.7, '#d9c9a5');
+              gradient.addColorStop(1, '#b8a676');
+            }
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.strokeStyle = board[r][c] === 1 ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.5)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(x - radius * 0.25, y - radius * 0.25, radius * 0.15, 0, 2 * Math.PI);
+            ctx.fillStyle = board[r][c] === 1 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.7)';
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawLastMoveHighlight(size, move) {
+        if (move.game === 'chess') return;
+        const padding = size * 0.08;
+        const step = (size - 2 * padding) / (boardSize - 1);
+        const { row, col } = move;
+        ctx.beginPath();
+        ctx.arc(padding + col * step, padding + row * step, step * 0.46, 0, 2 * Math.PI);
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = 'rgba(212,175,55,0.6)';
+        ctx.shadowBlur = 8;
+        ctx.stroke();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+      }
+
+      // ========== 中国象棋绘制 ==========
+      function drawChessBoard(size) {
+        const padding = size * 0.06;
+        const colStep = (size - 2 * padding) / 8;
+        const rowStep = (size - 2 * padding) / 9;
+        ctx.strokeStyle = '#3a2e1e';
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 10; i++) {
+          const y = padding + i * rowStep;
+          ctx.beginPath(); ctx.moveTo(padding, y); ctx.lineTo(size - padding, y); ctx.stroke();
+        }
+        for (let i = 0; i < 9; i++) {
+          const x = padding + i * colStep;
+          if (i === 0 || i === 8) {
+            ctx.beginPath(); ctx.moveTo(x, padding); ctx.lineTo(x, size - padding); ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.moveTo(x, padding); ctx.lineTo(x, padding + 4 * rowStep); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x, padding + 5 * rowStep); ctx.lineTo(x, size - padding); ctx.stroke();
+          }
+        }
+        const drawX = (r1, c1, r2, c2) => {
+          ctx.beginPath();
+          ctx.moveTo(padding + c1 * colStep, padding + r1 * rowStep);
+          ctx.lineTo(padding + c2 * colStep, padding + r2 * rowStep);
+          ctx.stroke();
+        };
+        drawX(0, 3, 2, 5); drawX(0, 5, 2, 3);
+        drawX(7, 3, 9, 5); drawX(7, 5, 9, 3);
+        ctx.font = `${rowStep * 0.5}px "KaiTi", "楷体", sans-serif`;
+        ctx.fillStyle = '#3a2e1e';
+        ctx.textAlign = 'center';
+        ctx.fillText('楚河', padding + 1.8 * colStep, padding + 4.7 * rowStep);
+        ctx.fillText('汉界', padding + 6.2 * colStep, padding + 4.7 * rowStep);
+      }
+
+      function drawChessPieces(size) {
+        const padding = size * 0.06;
+        const colStep = (size - 2 * padding) / 8;
+        const rowStep = (size - 2 * padding) / 9;
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 9; c++) {
+            const piece = chessBoard[r][c];
+            if (!piece) continue;
+            const x = padding + c * colStep;
+            const y = padding + r * rowStep;
+            const radius = colStep * 0.42;
+            const isRed = piece === piece.toUpperCase();
+            const gradient = ctx.createRadialGradient(x - 2, y - 2, radius * 0.2, x, y, radius);
+            if (isRed) {
+              gradient.addColorStop(0, '#fce4c8');
+              gradient.addColorStop(0.3, '#e0a060');
+              gradient.addColorStop(0.8, '#a0522d');
+              gradient.addColorStop(1, '#5c1e0e');
+            } else {
+              gradient.addColorStop(0, '#e8e8e8');
+              gradient.addColorStop(0.3, '#9a8a7a');
+              gradient.addColorStop(0.8, '#4a3a2a');
+              gradient.addColorStop(1, '#1e150e');
+            }
+            ctx.beginPath(); ctx.arc(x, y, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = gradient; ctx.fill();
+            ctx.strokeStyle = isRed ? '#b22222' : '#2d1e0e'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.font = `bold ${radius * 1.1}px "KaiTi", "楷体", "Noto Serif SC", sans-serif`;
+            ctx.fillStyle = isRed ? '#ffd700' : '#d4af37';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const charMap = {
+              'k': '将', 'a': '士', 'b': '象', 'n': '马', 'r': '车', 'c': '炮', 'p': '卒',
+              'K': '帅', 'A': '仕', 'B': '相', 'N': '馬', 'R': '車', 'C': '砲', 'P': '兵'
+            };
+            ctx.fillText(charMap[piece] || piece, x, y);
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillText(charMap[piece] || piece, x + 0.5, y + 0.5);
+          }
+        }
+      }
+
+      function drawSelectedChess(size, pos) {
+        const padding = size * 0.06;
+        const colStep = (size - 2 * padding) / 8;
+        const rowStep = (size - 2 * padding) / 9;
+        const [r, c] = pos;
+        const x = padding + c * colStep;
+        const y = padding + r * rowStep;
+        ctx.beginPath(); ctx.arc(x, y, colStep * 0.44, 0, 2 * Math.PI);
+        ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2.5;
+        ctx.shadowColor = 'rgba(255,215,0,0.7)'; ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+      }
+
+      // ========== 围棋/五子棋交互 ==========
+      function getGoIntersection(mx, my) {
+        const padding = canvasDisplaySize * 0.08;
+        const step = (canvasDisplaySize - 2 * padding) / (boardSize - 1);
+        const col = Math.round((mx - padding) / step);
+        const row = Math.round((my - padding) / step);
+        if (col < 0 || col >= boardSize || row < 0 || row >= boardSize) return null;
+        const dist = Math.hypot(mx - (padding + col * step), my - (padding + row * step));
+        if (dist > step * 0.45) return null;
+        return { row, col };
+      }
+
+      function handleGoClick(mx, my) {
+        const pos = getGoIntersection(mx, my);
+        if (!pos) return;
+        const { row, col } = pos;
+        if (board[row][col] !== 0) return;
+        if (connectionMode === 'local' || (connectionMode === 'online' && playerColor === (currentPlayer === 1 ? 'black' : 'white'))) {
+          makeLocalMove(row, col);
+        }
+      }
+
+      // ========== 核心落子逻辑 ==========
+      function makeLocalMove(row, col) {
+        if (gameOver) return;
+        board[row][col] = currentPlayer;
+        const opponent = currentPlayer === 1 ? 2 : 1;
+        const captured = [];
+        // 收集所有无气敌子
+        const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (let [dr, dc] of directions) {
+          const nr = row + dr, nc = col + dc;
+          if (nr >= 0 && nr < boardSize && nc >= 0 && nc < boardSize && board[nr][nc] === opponent) {
+            if (!hasLiberty(nr, nc)) {
+              // 注意：不立即移除，等全部标记后再统一移除
+            }
+          }
+        }
+        // 重新实现：找出所有相邻无气敌子串，一次性移除
+        const toRemove = [];
+        const visited = Array(boardSize).fill().map(() => Array(boardSize).fill(false));
+        for (let [dr, dc] of directions) {
+          const nr = row + dr, nc = col + dc;
+          if (nr >= 0 && nr < boardSize && nc >= 0 && nc < boardSize && board[nr][nc] === opponent && !visited[nr][nc]) {
+            if (!hasLiberty(nr, nc)) {
+              // 移除该串
+              const group = removeGroup(nr, nc);
+              group.forEach(([rr, cc]) => {
+                visited[rr][cc] = true;
+                toRemove.push([rr, cc]);
+              });
+            }
+          }
+        }
+        captured.push(...toRemove);
+        // 如果没有提子，检查自己是否有气（自杀检测）
+        if (captured.length === 0 && !hasLiberty(row, col)) {
+          board[row][col] = 0;
+          showMessage('自杀禁止', true);
+          return;
+        }
+        // 统计提子
+        if (currentPlayer === 1) capturedByBlack += captured.length;
+        else capturedByWhite += captured.length;
+        moveHistory.push({ game: currentGame, row, col, player: currentPlayer, captured: captured.length });
+
+        // 五子棋胜利检测
+        if (currentGame === 'gomoku' && checkGomokuWin(row, col, currentPlayer)) {
+          gameOver = true;
+          winner = currentPlayer;
+          stopTimer();
+        }
+
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        updateTurnDisplay();
+        updateCapturedDisplay();
+        addPlaceStoneEffect(row, col);
+        drawBoard();
+        if (gameOver) showResult();
+
+        if (connectionMode === 'online' && ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'move', row, col, game: currentGame }));
+        }
+      }
+
+      function hasLiberty(row, col) {
+        const color = board[row][col];
+        if (color === 0) return false;
+        const visited = Array(boardSize).fill().map(() => Array(boardSize).fill(false));
+        const stack = [[row, col]];
+        visited[row][col] = true;
+        const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (stack.length > 0) {
+          const [r, c] = stack.pop();
+          for (let [dr, dc] of directions) {
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= boardSize || nc < 0 || nc >= boardSize) continue;
+            if (board[nr][nc] === 0) return true;
+            if (board[nr][nc] === color && !visited[nr][nc]) {
+              visited[nr][nc] = true;
+              stack.push([nr, nc]);
+            }
+          }
+        }
+        return false;
+      }
+
+      function removeGroup(row, col) {
+        const color = board[row][col];
+        const group = [];
+        const stack = [[row, col]];
+        board[row][col] = 0;
+        group.push([row, col]);
+        const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        while (stack.length > 0) {
+          const [r, c] = stack.pop();
+          for (let [dr, dc] of directions) {
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= boardSize || nc < 0 || nc >= boardSize) continue;
+            if (board[nr][nc] === color) {
+              board[nr][nc] = 0;
+              group.push([nr, nc]);
+              stack.push([nr, nc]);
+            }
+          }
+        }
+        return group;
+      }
+
+      function checkGomokuWin(row, col, player) {
+        const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
+        for (let [dr, dc] of dirs) {
+          let count = 1;
+          for (let sign of [-1, 1]) {
+            let r = row + sign * dr, c = col + sign * dc;
+            while (r >= 0 && r < boardSize && c >= 0 && c < boardSize && board[r][c] === player) {
+              count++;
+              r += sign * dr;
+              c += sign * dc;
+            }
+          }
+          if (count >= 5) return true;
+        }
+        return false;
+      }
+
+      // ========== 中国象棋点击逻辑 ==========
+      function getChessPos(mx, my) {
+        const size = canvasDisplaySize;
+        const padding = size * 0.06;
+        const colStep = (size - 2 * padding) / 8;
+        const rowStep = (size - 2 * padding) / 9;
+        const col = Math.round((mx - padding) / colStep);
+        const row = Math.round((my - padding) / rowStep);
+        if (col < 0 || col > 8 || row < 0 || row > 9) return null;
+        const dist = Math.hypot(mx - (padding + col * colStep), my - (padding + row * rowStep));
+        if (dist > colStep * 0.45) return null;
+        return { row, col };
+      }
+
+      function handleChessClick(mx, my) {
+        const pos = getChessPos(mx, my);
+        if (!pos) return;
+        const { row, col } = pos;
+        const piece = chessBoard[row][col];
+
+        if (selectedChessPos) {
+          const [sr, sc] = selectedChessPos;
+          if (row === sr && col === sc) {
+            selectedChessPos = null;
+            drawBoard();
+            return;
+          }
+          const result = tryChessMove(sr, sc, row, col);
+          if (result) {
+            chessBoard[result.toRow][result.toCol] = chessBoard[result.fromRow][result.fromCol];
+            chessBoard[result.fromRow][result.fromCol] = null;
+            moveHistory.push({
+              game: 'chess',
+              from: [result.fromRow, result.fromCol],
+              to: [result.toRow, result.toCol],
+              piece: result.piece,
+              captured: result.captured,
+              player: currentPlayer
+            });
+            selectedChessPos = null;
+            if (result.captured && result.captured.toLowerCase() === 'k') {
+              gameOver = true;
+              winner = currentPlayer;
+              stopTimer();
+              drawBoard();
+              showResult();
+              return;
+            }
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            updateTurnDisplay();
+            drawBoard();
+            if (checkCheckmate()) {
+              gameOver = true;
+              winner = 3 - currentPlayer;
+              stopTimer();
+              showResult();
+            }
+            if (connectionMode === 'online' && ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: 'move',
+                from: [result.fromRow, result.fromCol],
+                to: [result.toRow, result.toCol],
+                game: 'chess'
+              }));
+            }
+          } else {
+            if (piece && isPlayerPiece(piece, currentPlayer)) {
+              selectedChessPos = [row, col];
+            } else {
+              selectedChessPos = null;
+              showMessage('无效移动', true);
+            }
+            drawBoard();
+          }
+        } else {
+          if (piece && isPlayerPiece(piece, currentPlayer)) {
+            selectedChessPos = [row, col];
+            drawBoard();
+          }
+        }
+      }
+
+      function isPlayerPiece(piece, player) {
+        if (!piece) return false;
+        return (player === 1 && piece === piece.toUpperCase()) ||
+          (player === 2 && piece === piece.toLowerCase());
+      }
+
+      function tryChessMove(fromRow, fromCol, toRow, toCol) {
+        const piece = chessBoard[fromRow][fromCol];
+        if (!piece || !isPlayerPiece(piece, currentPlayer)) return null;
+        if (!rawMoveCheck(fromRow, fromCol, toRow, toCol)) return null;
+        const captured = chessBoard[toRow][toCol];
+        const simBoard = chessBoard.map(row => [...row]);
+        simBoard[toRow][toCol] = piece;
+        simBoard[fromRow][fromCol] = null;
+        if (isCheck(simBoard, currentPlayer)) return null;
+        if (kingsFace(simBoard)) return null;
+        return { fromRow, toRow, fromCol, toCol, piece, captured };
+      }
+
+      function rawMoveCheck(fr, fc, tr, tc) {
+        const piece = chessBoard[fr][fc];
+        const dr = tr - fr, dc = tc - fc;
+        const target = chessBoard[tr][tc];
+        if (target && isPlayerPiece(target, currentPlayer)) return false;
+        if (tr < 0 || tr > 9 || tc < 0 || tc > 8) return false;
+        const p = piece.toLowerCase();
+        if (p === 'k') {
+          if (Math.abs(dr) + Math.abs(dc) !== 1) return false;
+          if (currentPlayer === 1 && !(tr >= 7 && tr <= 9 && tc >= 3 && tc <= 5)) return false;
+          if (currentPlayer === 2 && !(tr >= 0 && tr <= 2 && tc >= 3 && tc <= 5)) return false;
+        } else if (p === 'a') {
+          if (Math.abs(dr) !== 1 || Math.abs(dc) !== 1) return false;
+          if (currentPlayer === 1 && !(tr >= 7 && tr <= 9 && tc >= 3 && tc <= 5)) return false;
+          if (currentPlayer === 2 && !(tr >= 0 && tr <= 2 && tc >= 3 && tc <= 5)) return false;
+        } else if (p === 'b') {
+          if (Math.abs(dr) !== 2 || Math.abs(dc) !== 2) return false;
+          if (chessBoard[fr + dr / 2][fc + dc / 2] !== null) return false;
+          if (currentPlayer === 1 && tr < 5) return false;
+          if (currentPlayer === 2 && tr > 4) return false;
+        } else if (p === 'n') {
+          if (!((Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2))) return false;
+          const blockR = fr + (Math.abs(dr) === 2 ? dr / 2 : 0);
+          const blockC = fc + (Math.abs(dc) === 2 ? dc / 2 : 0);
+          if (chessBoard[blockR][blockC] !== null) return false;
+        } else if (p === 'r') {
+          if (dr !== 0 && dc !== 0) return false;
+          if (!pathClear(fr, fc, tr, tc)) return false;
+        } else if (p === 'c') {
+          if (dr !== 0 && dc !== 0) return false;
+          const cnt = countBetween(fr, fc, tr, tc);
+          if (target === null && cnt !== 0) return false;
+          if (target !== null && cnt !== 1) return false;
+        } else if (p === 'p') {
+          const forward = currentPlayer === 1 ? -1 : 1;
+          if (currentPlayer === 1) {
+            if (fr > 4) { if (dr !== forward || dc !== 0) return false; }
+            else { if (!((dr === forward && dc === 0) || (dr === 0 && Math.abs(dc) === 1))) return false; }
+          } else {
+            if (fr < 5) { if (dr !== forward || dc !== 0) return false; }
+            else { if (!((dr === forward && dc === 0) || (dr === 0 && Math.abs(dc) === 1))) return false; }
+          }
+        } else return false;
+        return true;
+      }
+
+      function pathClear(r1, c1, r2, c2, board = chessBoard) {
+        const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
+        let r = r1 + dr, c = c1 + dc;
+        while (r !== r2 || c !== c2) {
+          if (board[r][c] !== null) return false;
+          r += dr; c += dc;
+        }
+        return true;
+      }
+
+      function countBetween(r1, c1, r2, c2, board = chessBoard) {
+        const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
+        let cnt = 0;
+        let r = r1 + dr, c = c1 + dc;
+        while (r !== r2 || c !== c2) {
+          if (board[r][c] !== null) cnt++;
+          r += dr; c += dc;
+        }
+        return cnt;
+      }
+
+      function isCheck(board, player) {
+        const king = player === 1 ? 'K' : 'k';
+        let kr, kc;
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (board[r][c] === king) { kr = r; kc = c; break; }
+          }
+        }
+        if (kr === undefined) return true;
+        const opp = player === 1 ? 2 : 1;
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 9; c++) {
+            const piece = board[r][c];
+            if (piece && isPlayerPiece(piece, opp)) {
+              const orig = chessBoard;
+              chessBoard = board;
+              const can = rawMoveCheck(r, c, kr, kc);
+              chessBoard = orig;
+              if (can) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function kingsFace(board) {
+        let redK, blackK;
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (board[r][c] === 'K') redK = [r, c];
+            else if (board[r][c] === 'k') blackK = [r, c];
+          }
+        }
+        if (!redK || !blackK) return false;
+        if (redK[1] !== blackK[1]) return false;
+        const [r1, r2] = redK[0] < blackK[0] ? [redK[0], blackK[0]] : [blackK[0], redK[0]];
+        for (let r = r1 + 1; r < r2; r++) {
+          if (board[r][redK[1]] !== null) return false;
+        }
+        return true;
+      }
+
+      function checkCheckmate() {
+        const player = currentPlayer;
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 9; c++) {
+            const piece = chessBoard[r][c];
+            if (piece && isPlayerPiece(piece, player)) {
+              for (let tr = 0; tr < 10; tr++) {
+                for (let tc = 0; tc < 9; tc++) {
+                  if (tryChessMove(r, c, tr, tc)) return false;
+                }
+              }
+            }
+          }
+        }
+        return true;
+      }
+
+      // ========== 棋盘点击 ==========
+      canvas.addEventListener('click', (e) => {
+        if (gameOver) return;
+        if (connectionMode === 'online' && !opponentConnected) {
+          showMessage('等待对手连接...');
+          return;
+        }
+        if (connectionMode === 'online' && playerColor !== (currentPlayer === 1 ? 'black' : 'white')) {
+          showMessage('不是你的回合');
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvasDisplaySize / rect.width;
+        const scaleY = canvasDisplaySize / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+        if (currentGame === 'chess') {
+          handleChessClick(mx, my);
+        } else {
+          handleGoClick(mx, my);
+        }
+        drawBoard();
+      });
+
+      // 触摸支持
+      canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvasDisplaySize / rect.width;
+        const scaleY = canvasDisplaySize / rect.height;
+        const mx = (touch.clientX - rect.left) * scaleX;
+        const my = (touch.clientY - rect.top) * scaleY;
+        if (currentGame === 'chess') {
+          handleChessClick(mx, my);
+        } else {
+          handleGoClick(mx, my);
+        }
+        drawBoard();
+      }, { passive: false });
+
+      // ========== 按钮事件 ==========
+      btnUndo.addEventListener('click', () => {
+        if (gameOver || moveHistory.length === 0) return;
+        if (connectionMode === 'online') {
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'undo_request' }));
+          return;
+        }
+        const last = moveHistory.pop();
+        if (last.game === currentGame) {
+          if (currentGame === 'chess') {
+            const [fr, fc] = last.from;
+            const [tr, tc] = last.to;
+            chessBoard[fr][fc] = last.piece;
+            chessBoard[tr][tc] = last.captured;
+          } else {
+            board[last.row][last.col] = 0;
+          }
+          currentPlayer = last.player;
+          updateTurnDisplay();
+          drawBoard();
+        }
+      });
+
+      btnPass.addEventListener('click', () => {
+        if (currentGame !== 'weiqi') return;
+        if (connectionMode === 'online' && ws) {
+          ws.send(JSON.stringify({ type: 'pass' }));
+          return;
+        }
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        updateTurnDisplay();
+        drawBoard();
+      });
+
+      btnResign.addEventListener('click', () => {
+        if (connectionMode === 'online' && ws) ws.send(JSON.stringify({ type: 'resign' }));
+        gameOver = true;
+        winner = currentPlayer === 1 ? 2 : 1;
+        updateTurnDisplay();
+        stopTimer();
+        showResult();
+      });
+
+      btnDraw.addEventListener('click', () => {
+        if (connectionMode === 'online' && ws) ws.send(JSON.stringify({ type: 'draw_offer' }));
+        else showMessage('和棋请求需要联机模式');
+      });
+
+      btnNewGame.addEventListener('click', () => {
+        initGame(currentGame);
+        startTimer();
+      });
+
+      // ========== 游戏切换 ==========
+      gameTabsContainer.addEventListener('click', (e) => {
+        const tab = e.target.closest('.game-tab');
+        if (!tab) return;
+        const game = tab.dataset.game;
+        if (game === currentGame) return;
+        document.querySelectorAll('.game-tab').forEach(b => b.classList.remove('active'));
+        tab.classList.add('active');
+        initGame(game);
+        if (connectionMode === 'online' && ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'new_game', game }));
+        }
+      });
+
+      // ========== 聊天功能 ==========
+      btnSendChat.addEventListener('click', () => {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        addChatMessage(text, 'self');
+        chatInput.value = '';
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'chat', text }));
+      });
+      chatInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') btnSendChat.click();
+      });
+
+      function addChatMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `chat-message ${sender}`;
+        msgDiv.textContent = text;
+        chatMessages.appendChild(msgDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        if (sender === 'opponent') {
+          chatNotification.style.display = 'inline';
+          setTimeout(() => chatNotification.style.display = 'none', 3000);
+          const header = document.querySelector('.chat-header');
+          if (header) {
+            header.classList.add('shake');
+            setTimeout(() => header.classList.remove('shake'), 500);
+          }
+        }
+      }
+
+      // ========== 联机相关 ==========
+      document.querySelector('.brand')?.addEventListener('dblclick', () => {
+        if (connectionMode === 'local') {
+          connectWebSocket(currentGame);
+        } else {
+          if (ws) ws.close();
+          connectionMode = 'local';
+          opponentConnected = false;
+          showMessage('已切换到本地模式');
+          updateRoomInfo();
+        }
+      });
+
+      function connectWebSocket(game) {
+        if (ws) ws.close();
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = `${protocol}//${location.host}/cgg/ws/${game}`;
+        ws = new WebSocket(url);
+        ws.onopen = () => {
+          connectionMode = 'online';
+          showMessage('已连接到服务器，等待配对...');
+          setupWebSocketHandlers();
+        };
+        ws.onclose = () => {
+          connectionMode = 'local';
+          opponentConnected = false;
+          showMessage('连接断开，切换为本地模式');
+          updateRoomInfo();
+        };
+      }
+
+      function setupWebSocketHandlers() {
+        if (!ws) return;
+        ws.onmessage = function (e) {
+          const data = JSON.parse(e.data);
+          switch (data.type) {
+            case 'assigned':
+              playerColor = data.color;
+              roomId = data.room;
+              opponentConnected = true;
+              showMessage(`配对成功，你执${playerColor === 'black' ? '黑' : '白'}棋`);
+              if (data.board) {
+                if (currentGame === 'chess') chessBoard = data.board;
+                else board = data.board;
+                drawBoard();
+              }
+              updateTurnDisplay();
+              break;
+            case 'move':
+              if (currentGame === 'chess') {
+                const { from, to, board: newBoard } = data;
+                chessBoard = newBoard || (() => {
+                  const b = chessBoard;
+                  b[to[0]][to[1]] = b[from[0]][from[1]];
+                  b[from[0]][from[1]] = null;
+                  return b;
+                })();
+                selectedChessPos = null;
+              } else {
+                const { row, col, player } = data;
+                board[row][col] = player;
+                if (data.captured) data.captured.forEach(([r, c]) => board[r][c] = 0);
+              }
+              currentPlayer = currentPlayer === 1 ? 2 : 1;
+              updateTurnDisplay();
+              drawBoard();
+              break;
+            case 'game_over':
+              gameOver = true;
+              winner = data.winner === 'black' ? 1 : 2;
+              if (data.winner === 'draw') winner = 0;
+              stopTimer();
+              updateTurnDisplay();
+              showResult();
+              break;
+            case 'pass':
+              currentPlayer = currentPlayer === 1 ? 2 : 1;
+              updateTurnDisplay();
+              break;
+            case 'undo_accepted':
+              if (moveHistory.length > 0) {
+                const last = moveHistory.pop();
+                if (currentGame === 'chess') {
+                  const [fr, fc] = last.from;
+                  const [tr, tc] = last.to;
+                  chessBoard[fr][fc] = last.piece;
+                  chessBoard[tr][tc] = last.captured;
+                } else {
+                  board[last.row][last.col] = 0;
+                }
+                currentPlayer = last.player;
+                updateTurnDisplay();
+                drawBoard();
+              }
+              break;
+            case 'chat':
+              addChatMessage(data.text, 'opponent');
+              break;
+            case 'opponent_left':
+              opponentConnected = false;
+              showMessage('对手断开连接');
+              break;
+          }
+        };
+      }
+
+      function updateRoomInfo() {
+        const el = document.getElementById('roomInfo');
+        if (!el) return;
+        el.textContent = connectionMode === 'online' ? `房间: ${roomId || '...'} | ${opponentConnected ? '对手在线' : '等待对手'}` : '本地双人对弈';
+      }
+
+      // ========== 动画特效 ==========
+      let animationEffects = [];
+      let animationFrameId = null;
+      function startAnimationLoop() {
+        if (animationFrameId) return;
+        function loop() {
+          updateEffects();
+          // 特效在 drawBoard 内绘制
+          animationFrameId = requestAnimationFrame(loop);
+        }
+        animationFrameId = requestAnimationFrame(loop);
+      }
+      function stopAnimationLoop() {
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      function updateEffects() {
+        const now = Date.now();
+        animationEffects = animationEffects.filter(effect => {
+          effect.update(now);
+          return !effect.finished;
+        });
+      }
+      function drawAllEffects() {
+        animationEffects.forEach(effect => effect.draw(ctx, canvasDisplaySize));
+      }
+
+      class RippleEffect {
+        constructor(x, y, size) {
+          this.x = x; this.y = y; this.radius = size * 0.2;
+          this.maxRadius = size * 0.55; this.opacity = 0.8; this.speed = 0.06; this.finished = false;
+        }
+        update() {
+          this.radius += this.speed * (this.maxRadius - this.radius);
+          this.opacity -= 0.015;
+          if (this.opacity <= 0 || this.radius >= this.maxRadius) this.finished = true;
+        }
+        draw(ctx) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+          ctx.strokeStyle = `rgba(212, 175, 55, ${this.opacity})`;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+      }
+
+      function addPlaceStoneEffect(row, col) {
+        const size = canvasDisplaySize;
+        const padding = size * (currentGame === 'chess' ? 0.06 : 0.08);
+        const step = currentGame === 'chess' ? (size - 2 * padding) / 8 : (size - 2 * padding) / (boardSize - 1);
+        const x = padding + col * step;
+        const y = padding + row * step;
+        animationEffects.push(new RippleEffect(x, y, size));
+      }
+
+      let hintPoints = [];
+      function updateHintPoints() {
+        hintPoints = [];
+        if (gameOver || currentGame === 'chess') return;
+        if (connectionMode === 'online' && playerColor !== (currentPlayer === 1 ? 'black' : 'white')) return;
+        for (let r = 0; r < boardSize; r++) {
+          for (let c = 0; c < boardSize; c++) {
+            if (board[r][c] === 0) hintPoints.push({ row: r, col: c });
+          }
+        }
+      }
+      function drawHintPoints(size) {
+        if (hintPoints.length === 0) return;
+        const padding = size * 0.08;
+        const step = (size - 2 * padding) / (boardSize - 1);
+        const pulse = Math.sin(Date.now() * 0.005) * 0.15 + 0.35;
+        hintPoints.forEach(({ row, col }) => {
+          const x = padding + col * step;
+          const y = padding + row * step;
+          ctx.beginPath();
+          ctx.arc(x, y, step * 0.18, 0, 2 * Math.PI);
+          ctx.fillStyle = `rgba(212, 175, 55, ${pulse})`;
+          ctx.fill();
+        });
+      }
+
+      // ========== 信息面板初始化 ==========
+      function ensureInfoPanel() {
+        if (!document.getElementById('capturedInfo')) {
+          const infoDiv = document.createElement('div');
+          infoDiv.id = 'capturedInfo';
+          infoDiv.style.cssText = 'color: var(--text-secondary); font-size: 0.9rem; margin-top: 6px; text-align: center;';
+          const actionBar = document.getElementById('actionBar');
+          if (actionBar) actionBar.parentNode.insertBefore(infoDiv, actionBar.nextSibling);
+        }
+      }
+      function ensureRoomInfo() {
+        if (!document.getElementById('roomInfo')) {
+          const roomDiv = document.createElement('div');
+          roomDiv.id = 'roomInfo';
+          roomDiv.style.cssText = 'color: var(--text-muted); font-size: 0.8rem; text-align: center; margin-top: 4px;';
+          const capturedInfo = document.getElementById('capturedInfo');
+          if (capturedInfo) capturedInfo.parentNode.insertBefore(roomDiv, capturedInfo.nextSibling);
+        }
+      }
+      ensureInfoPanel();
+      ensureRoomInfo();
+
+      // ========== 键盘快捷键 ==========
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        switch (e.key.toLowerCase()) {
+          case 'r': btnUndo.click(); break;
+          case 'p': btnPass.click(); break;
+          case 't': btnResign.click(); break;
+          case 'd': btnDraw.click(); break;
+          case 'n': btnNewGame.click(); break;
+          case '1': document.querySelector('.game-tab[data-game="weiqi"]')?.click(); break;
+          case '2': document.querySelector('.game-tab[data-game="gomoku"]')?.click(); break;
+          case '3': document.querySelector('.game-tab[data-game="chess"]')?.click(); break;
+          case 'escape': selectedChessPos = null; drawBoard(); break;
+        }
+      });
+
+      // ========== 样式注入 ==========
+      function injectStyle(css) {
+        const style = document.createElement('style');
+        style.textContent = css;
+        document.head.appendChild(style);
+      }
+      injectStyle(`
+        @keyframes toastIn {
+          0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+          100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        .shake { animation: shake 0.4s ease; }
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          20% { transform: translateX(-4px); }
+          40% { transform: translateX(4px); }
+          60% { transform: translateX(-3px); }
+          80% { transform: translateX(2px); }
+        }
+        .btn, .game-tab { position: relative; overflow: hidden; }
+        .btn-ripple {
+          position: absolute; border-radius: 50%;
+          background: rgba(255,255,255,0.3);
+          transform: scale(0); animation: rippleEffect 0.6s ease-out;
+          pointer-events: none;
+        }
+        @keyframes rippleEffect { to { transform: scale(4); opacity: 0; } }
+        .urgent-tick { animation: urgentBlink 0.8s infinite alternate; }
+        @keyframes urgentBlink { 0% { opacity: 1; } 100% { opacity: 0.4; } }
+      `);
+
+      // ========== 波纹效果 ==========
+      function addButtonRipple(e) {
+        const btn = e.currentTarget;
+        const ripple = document.createElement('span');
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        ripple.style.width = ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+        ripple.className = 'btn-ripple';
+        btn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+      }
+      document.querySelectorAll('.btn, .game-tab').forEach(btn => btn.addEventListener('click', addButtonRipple));
+
+      // ========== 启动 ==========
+      initGame('weiqi');
+      resizeCanvas();
+      drawBoard();
+      startTimer();
+      startAnimationLoop();
+      updateRoomInfo();
+      updateCapturedDisplay();
+    })();
+  </script>
+</body>
+
+</html>
