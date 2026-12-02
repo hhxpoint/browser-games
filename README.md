@@ -116,6 +116,15 @@ python -m py_compile cgg/*.py
 
 ---
 
+<!-- project-chart:start -->
+
+## Project Composition
+
+<a href="assets/project-composition.svg"><img src="assets/project-composition.svg" alt="File type composition of hhxpoint/browser-games" width="100%"></a>
+
+<sub>40 files by type · snapshot 2026-12-02</sub>
+<!-- project-chart:end -->
+
 ## License
 
 MIT License，详见 [LICENSE](LICENSE)。
@@ -147,11 +156,3 @@ MIT License，详见 [LICENSE](LICENSE)。
 - JS 语法检查通过；
 - 页面截图在 `docs/screenshots/`。
 
-<!-- project-chart:start -->
-
-## Project Composition
-
-<a href="assets/project-composition.svg"><img src="assets/project-composition.svg" alt="File type composition of hhxpoint/browser-games" width="100%"></a>
-
-<sub>40 files by type · snapshot 2026-12-02</sub>
-<!-- project-chart:end -->
